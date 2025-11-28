@@ -6,10 +6,19 @@
 
 ### 步骤 1: 复制源文件
 
-将以下 4 个核心文件复制到你的项目中：
+**方式一：拖拽整个文件夹（推荐）**
+
+1. 在 Finder 中找到 `DebugLoggerKit` 文件夹
+2. 将整个文件夹拖拽到你的 Xcode 项目中
+3. 确保勾选 "Copy items if needed" 和 "Create groups"
+4. 点击 "Finish"
+
+**方式二：手动添加文件**
+
+将 `DebugLoggerKit` 文件夹中的 4 个核心文件添加到你的项目：
 
 ```
-DebugeLogger/
+DebugLoggerKit/
 ├── LogEntry.swift          # 日志数据模型
 ├── LogManager.swift        # 日志管理器
 ├── DebugLoggerPanel.swift  # 日志面板UI组件

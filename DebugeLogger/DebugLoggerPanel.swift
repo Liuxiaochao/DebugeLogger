@@ -8,13 +8,14 @@
 import SwiftUI
 
 /// 日志面板UI组件
+@available(iOS 13.0, *)
 public struct DebugLoggerPanel: View {
     
-    @StateObject private var logManager = LogManager.shared
+    @ObservedObject private var logManager = LogManager.shared
     @State private var isExpanded: Bool = false
-    @State private var position: CGPoint = .zero
+    @State private var offset: CGSize = .zero
+    @State private var lastOffset: CGSize = .zero
     @State private var isDragging: Bool = false
-    @State private var screenHeight: CGFloat = 0
     
     /// 面板占屏幕的百分比（0.0-1.0），默认50%
     public var heightPercentage: CGFloat
@@ -30,7 +31,7 @@ public struct DebugLoggerPanel: View {
             VStack(spacing: 0) {
                 if isExpanded {
                     // 展开状态 - 显示完整面板
-                    expandedPanel
+                    expandedPanel(geometry: geometry)
                         .frame(height: geometry.size.height * heightPercentage)
                 } else {
                     // 折叠状态 - 仅显示标题栏
@@ -40,24 +41,16 @@ public struct DebugLoggerPanel: View {
             .background(Color.black.opacity(0.9))
             .cornerRadius(12)
             .shadow(radius: 10)
+            .offset(x: offset.width, y: offset.height)
             .position(
-                x: position.x == 0 ? geometry.size.width / 2 : position.x,
-                y: position.y == 0 ? (isExpanded ? geometry.size.height - (geometry.size.height * heightPercentage / 2) - 20 : geometry.size.height - 40) : position.y
+                x: geometry.size.width / 2,
+                y: isExpanded 
+                    ? geometry.size.height - (geometry.size.height * heightPercentage / 2) - 20 
+                    : geometry.size.height - 40
             )
-            .onAppear {
-                screenHeight = geometry.size.height
-            }
-            .onChange(of: isExpanded) { _, _ in
-                // 展开/折叠时重置位置
-                if position == .zero {
-                    position = CGPoint(
-                        x: geometry.size.width / 2,
-                        y: isExpanded ? geometry.size.height - (geometry.size.height * heightPercentage / 2) - 20 : geometry.size.height - 40
-                    )
-                }
-            }
+            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isExpanded)
         }
-        .ignoresSafeArea()
+        .edgesIgnoringSafeArea(.all)
     }
     
     // MARK: - 折叠状态面板
@@ -80,19 +73,26 @@ public struct DebugLoggerPanel: View {
         .padding(.vertical, 8)
         .frame(width: 200)
         .contentShape(Rectangle())
-        .gesture(
+        .simultaneousGesture(
             DragGesture()
                 .onChanged { value in
                     isDragging = true
-                    position = value.location
+                    offset = CGSize(
+                        width: lastOffset.width + value.translation.width,
+                        height: lastOffset.height + value.translation.height
+                    )
                 }
                 .onEnded { _ in
-                    isDragging = false
+                    lastOffset = offset
+                    // 延迟重置isDragging，避免立即触发点击
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        isDragging = false
+                    }
                 }
         )
         .onTapGesture {
             if !isDragging {
-                withAnimation(.spring(response: 0.3)) {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                     isExpanded = true
                 }
             }
@@ -100,33 +100,33 @@ public struct DebugLoggerPanel: View {
     }
     
     // MARK: - 展开状态面板
-    private var expandedPanel: some View {
-        GeometryReader { geo in
-            VStack(spacing: 0) {
-                // 标题栏
-                titleBar
-                
-                // 日志列表
-                logList
-                
-                // 底部工具栏
-                bottomToolbar
-            }
-            .frame(width: geo.size.width * 0.9)
-            .gesture(
-                DragGesture()
-                    .onChanged { value in
-                        // 只允许在标题栏区域拖拽
-                        if value.startLocation.y < 50 {
+    private func expandedPanel(geometry: GeometryProxy) -> some View {
+        VStack(spacing: 0) {
+            // 标题栏（可拖拽）
+            titleBar
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture()
+                        .onChanged { value in
                             isDragging = true
-                            position = value.location
+                            offset = CGSize(
+                                width: lastOffset.width + value.translation.width,
+                                height: lastOffset.height + value.translation.height
+                            )
                         }
-                    }
-                    .onEnded { _ in
-                        isDragging = false
-                    }
-            )
+                        .onEnded { _ in
+                            lastOffset = offset
+                            isDragging = false
+                        }
+                )
+            
+            // 日志列表
+            logList
+            
+            // 底部工具栏
+            bottomToolbar
         }
+        .frame(width: geometry.size.width * 0.9)
     }
     
     // MARK: - 标题栏
@@ -142,7 +142,7 @@ public struct DebugLoggerPanel: View {
                 .font(.system(size: 12))
                 .foregroundColor(.gray)
             Button(action: {
-                withAnimation(.spring(response: 0.3)) {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                     isExpanded = false
                 }
             }) {
@@ -169,9 +169,9 @@ public struct DebugLoggerPanel: View {
                 }
                 .padding(8)
             }
-            .onChange(of: logManager.logs.count) { _, _ in
+            .onReceive(logManager.$logs) { logs in
                 // 自动滚动到最新日志
-                if let lastLog = logManager.logs.last {
+                if let lastLog = logs.last {
                     withAnimation {
                         proxy.scrollTo(lastLog.id, anchor: .bottom)
                     }
@@ -207,6 +207,7 @@ public struct DebugLoggerPanel: View {
 }
 
 // MARK: - 日志行视图
+@available(iOS 13.0, *)
 struct LogRowView: View {
     let log: LogEntry
     
@@ -240,20 +241,25 @@ struct LogRowView: View {
 }
 
 // MARK: - 预览
-#Preview {
-    ZStack {
-        Color.blue.opacity(0.3)
-            .ignoresSafeArea()
-        
-        DebugLoggerPanel()
-            .onAppear {
-                // 添加一些测试日志
-                LogManager.shared.info("应用启动成功")
-                LogManager.shared.info("初始化配置...")
-                LogManager.shared.error("网络连接失败")
-                LogManager.shared.info("正在重试...")
-                LogManager.shared.info("连接成功")
-            }
+#if DEBUG
+@available(iOS 13.0, *)
+struct DebugLoggerPanel_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            Color.blue.opacity(0.3)
+                .edgesIgnoringSafeArea(.all)
+            
+            DebugLoggerPanel()
+                .onAppear {
+                    // 添加一些测试日志
+                    LogManager.shared.info("应用启动成功")
+                    LogManager.shared.info("初始化配置...")
+                    LogManager.shared.error("网络连接失败")
+                    LogManager.shared.info("正在重试...")
+                    LogManager.shared.info("连接成功")
+                }
+        }
     }
 }
+#endif
 

@@ -185,9 +185,9 @@ struct ContentView: View {
 
 ## ✅ 系统要求
 
-- iOS 15.0+
-- Swift 5.9+
-- Xcode 15.0+
+- iOS 13.0+
+- Swift 5.0+
+- Xcode 11.0+
 
 ## 📄 许可证
 

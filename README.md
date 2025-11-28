@@ -2,30 +2,40 @@
 
 一个功能强大的 iOS 调试日志面板，使用 Swift 和 SwiftUI 开发，可轻松集成到任何 iOS 项目中。
 
-![Swift](https://img.shields.io/badge/Swift-5.9-orange.svg)
-![Platform](https://img.shields.io/badge/platform-iOS%2015.0+-blue.svg)
+![Swift](https://img.shields.io/badge/Swift-5.0+-orange.svg)
+![Platform](https://img.shields.io/badge/platform-iOS%2013.0+-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
 ## ✨ 特性
 
 - ✅ **双色日志区分** - 正常信息（绿色）和错误日志（红色）清晰标识
 - ✅ **展开/折叠** - 支持面板展开和折叠，不遮挡主界面
-- ✅ **悬浮拖拽** - 可以自由拖拽面板位置，适应不同场景
+- ✅ **丝滑拖拽** - 优化的拖拽体验，流畅无闪烁
 - ✅ **日志数量管理** - 支持设置最大日志数量，默认 1000 条
 - ✅ **一键清空** - 快速清空所有日志记录
 - ✅ **自定义占比** - 支持设置面板占屏幕的百分比，默认 50%
 - ✅ **简洁API** - 调用方式类似系统 `print()`，支持多参数
 - ✅ **自动滚动** - 新日志自动滚动到可见区域
 - ✅ **时间戳** - 每条日志带有精确的时间戳（毫秒级）
+- ✅ **即拖即用** - DebugLoggerKit 文件夹可直接拖拽集成
 
 ## 📦 安装
 
-### 手动集成
+### 方式一：拖拽 DebugLoggerKit 文件夹（推荐）
 
-将以下文件复制到你的项目中：
+**最简单的集成方式！**
+
+1. 在 Finder 中找到 `DebugLoggerKit` 文件夹
+2. 将整个文件夹拖拽到你的 Xcode 项目中
+3. 确保勾选 "Copy items if needed" 和 "Create groups"
+4. 完成！
+
+### 方式二：手动集成
+
+将 `DebugLoggerKit` 文件夹中的文件复制到你的项目：
 
 ```
-DebugeLogger/
+DebugLoggerKit/
 ├── LogEntry.swift          # 日志数据模型
 ├── LogManager.swift        # 日志管理器
 ├── DebugLoggerPanel.swift  # 日志面板UI
@@ -299,9 +309,9 @@ manager.clear()
 
 ## 🛠 系统要求
 
-- iOS 15.0+
-- Swift 5.9+
-- Xcode 15.0+
+- iOS 13.0+
+- Swift 5.0+
+- Xcode 11.0+
 
 ## 📄 许可证
 
