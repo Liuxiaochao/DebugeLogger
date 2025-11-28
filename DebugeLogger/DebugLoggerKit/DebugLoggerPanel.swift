@@ -44,10 +44,14 @@ public struct DebugLoggerPanel: View {
     /// 面板占屏幕的百分比（0.0-1.0），默认50%
     public var heightPercentage: CGFloat
     
+    /// 面板 Frame 变化回调（用于 UIKit 集成时的点击穿透处理）
+    public var onPanelFrameChange: ((CGRect) -> Void)?
+    
     /// 初始化
     /// - Parameter heightPercentage: 面板占屏幕的百分比，默认0.5（50%）
-    public init(heightPercentage: CGFloat = 0.5) {
+    public init(heightPercentage: CGFloat = 0.5, onPanelFrameChange: ((CGRect) -> Void)? = nil) {
         self.heightPercentage = min(max(heightPercentage, 0.1), 0.9)
+        self.onPanelFrameChange = onPanelFrameChange
     }
     
     public var body: some View {
@@ -65,6 +69,15 @@ public struct DebugLoggerPanel: View {
             .background(Color.black.opacity(0.9))
             .cornerRadius(12)
             .shadow(radius: 10)
+            .background(
+                GeometryReader { panelGeo in
+                    Color.clear
+                        .preference(
+                            key: PanelFramePreferenceKey.self,
+                            value: panelGeo.frame(in: .global)
+                        )
+                }
+            )
             .offset(x: panelOffset.width + dragOffset.width, 
                    y: panelOffset.height + dragOffset.height)
             .position(
@@ -76,6 +89,11 @@ public struct DebugLoggerPanel: View {
             .animation(isDragging ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: isExpanded)
         }
         .edgesIgnoringSafeArea(.all)
+        .onPreferenceChange(PanelFramePreferenceKey.self) { frame in
+            DispatchQueue.main.async {
+                self.onPanelFrameChange?(frame)
+            }
+        }
     }
     
     // MARK: - 折叠状态面板
@@ -336,6 +354,15 @@ public struct DebugLoggerPanel: View {
 struct ScrollOffsetPreferenceKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+// MARK: - 面板 Frame 偏好键
+@available(iOS 13.0, *)
+struct PanelFramePreferenceKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
         value = nextValue()
     }
 }

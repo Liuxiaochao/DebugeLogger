@@ -42,15 +42,20 @@ public class DebugLoggerManager {
     }
     
     private func setupWindow(in windowScene: UIWindowScene?) {
-        let loggerView = DebugLoggerPanel()
-        let hostingController = UIHostingController(rootView: loggerView)
-        hostingController.view.backgroundColor = .clear
-        
+        // 创建 Window
         if let windowScene = windowScene {
             window = PassThroughWindow(windowScene: windowScene)
         } else {
             window = PassThroughWindow(frame: UIScreen.main.bounds)
         }
+        
+        // 创建面板，并传入 Frame 变化回调
+        let loggerView = DebugLoggerPanel { [weak self] frame in
+            self?.window?.hitFrame = frame
+        }
+        
+        let hostingController = UIHostingController(rootView: loggerView)
+        hostingController.view.backgroundColor = .clear
         
         window?.rootViewController = hostingController
         window?.windowLevel = .alert + 1
@@ -63,11 +68,20 @@ public class DebugLoggerManager {
 @available(iOS 13.0, *)
 private class PassThroughWindow: UIWindow {
     
+    /// 面板当前的 Frame (全局坐标)
+    var hitFrame: CGRect?
+    
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        // 1. 优先检查点击点是否在面板的 Frame 内
+        // 如果有 Frame 信息，且点击点不在 Frame 内，直接穿透
+        if let hitFrame = hitFrame, !hitFrame.contains(point) {
+            return nil
+        }
+        
+        // 2. 如果在 Frame 内，继续正常的 hitTest 流程
         guard let hitView = super.hitTest(point, with: event) else { return nil }
         
-        // 如果点击的是 rootViewController 的 view 本身（即空白区域），则穿透
-        // 因为 UIHostingController 的 view 会充满全屏
+        // 3. 双重保险：如果点击的是 rootViewController 的 view 本身（即空白区域），则穿透
         if hitView == rootViewController?.view {
             return nil
         }
