@@ -30,16 +30,27 @@
 3. 确保勾选 "Copy items if needed" 和 "Create groups"
 4. 完成！
 
-### 方式二：手动集成
+### 方式三：在 UIKit 项目中使用
 
-将 `DebugLoggerKit` 文件夹中的文件复制到你的项目：
+1. 在 `AppDelegate` 或 `SceneDelegate` 中配置：
 
+```swift
+func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    // ...
+    
+    #if DEBUG
+    if #available(iOS 13.0, *) {
+        DebugLoggerManager.shared.setup()
+    }
+    #endif
+    
+    return true
+}
 ```
-DebugLoggerKit/
-├── LogEntry.swift          # 日志数据模型
-├── LogManager.swift        # 日志管理器
-├── DebugLoggerPanel.swift  # 日志面板UI
-└── DebugLogger.swift       # 全局API
+
+2. 像往常一样使用日志打印：
+```swift
+DLog("Hello from UIKit")
 ```
 
 ## 🚀 快速开始

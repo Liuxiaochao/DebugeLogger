@@ -57,6 +57,7 @@ DebugeLogger/DebugLoggerKit/    ⭐ 位于工程目录内
 ├── LogManager.swift        
 ├── DebugLoggerPanel.swift  
 ├── DebugLogger.swift       
+├── DebugLogger.UIKit.swift     # UIKit集成支持
 └── README.md                   
 ```
 
@@ -158,6 +159,12 @@ let count = DebugLogger.logCount
 8. **响应式布局**: GeometryReader实现自适应
 
 ## 🔧 版本更新
+
+### Version 1.3.0（当前版本）
+- ✅ 新增：UIKit 项目集成支持 (DebugLogger.UIKit.swift)
+- ✅ 优化：拖拽体验优化，解决闪烁问题
+- ✅ 优化：智能日志滚动（自动检测底部，滚动按钮）
+- ✅ 兼容：iOS 13 支持完善
 
 ### Version 1.2.0（当前版本）
 - ✅ 重构：统一使用 DebugLoggerKit 作为代码源

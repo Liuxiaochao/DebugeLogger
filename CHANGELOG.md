@@ -24,6 +24,12 @@
 
 ### ✨ 新功能
 
+- **UIKit 项目支持**：
+  - 新增 `DebugLogger.UIKit.swift`
+  - 提供 `DebugLoggerManager.shared.setup()` 快速集成方法
+  - 实现点击穿透的 `UIWindow`，不影响原有交互
+  - 支持 `AppDelegate` 和 `SceneDelegate`
+
 - **智能日志滚动**：
   - 自动检测滚动位置是否在底部
   - **在底部时**：新日志自动滚动到底部显示

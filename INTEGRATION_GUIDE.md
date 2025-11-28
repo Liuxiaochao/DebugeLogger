@@ -22,7 +22,8 @@ DebugLoggerKit/
 ├── LogEntry.swift          # 日志数据模型
 ├── LogManager.swift        # 日志管理器
 ├── DebugLoggerPanel.swift  # 日志面板UI组件
-└── DebugLogger.swift       # 全局API接口
+├── DebugLogger.swift       # 全局API接口
+└── DebugLogger.UIKit.swift # UIKit集成支持
 ```
 
 **操作方法：**
@@ -73,6 +74,64 @@ DLog("数据加载完成, 数量:", items.count)
 DLogError("网络请求失败:", error.localizedDescription)
 DLogError("解析错误")
 ```
+
+## 🏗 UIKit 项目集成
+
+对于旧的 UIKit 项目，我们提供了专门的 `DebugLoggerManager` 来简化集成。
+
+### 1. 初始化
+
+在 `AppDelegate.swift` 的 `didFinishLaunchingWithOptions` 方法中添加：
+
+```swift
+func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    // ... 其他代码 ...
+    
+    // 初始化日志面板
+    #if DEBUG
+    if #available(iOS 13.0, *) {
+        DebugLoggerManager.shared.setup()
+    }
+    #endif
+    
+    return true
+}
+```
+
+如果你的项目使用了 `SceneDelegate`，也可以在 `scene(_:willConnectTo:options:)` 中初始化，并传入 `windowScene`：
+
+```swift
+func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+    guard let windowScene = (scene as? UIWindowScene) else { return }
+    
+    // ...
+    
+    #if DEBUG
+    DebugLoggerManager.shared.setup(in: windowScene)
+    #endif
+}
+```
+
+### 2. 使用日志
+
+在任何 ViewController 或类中：
+
+```swift
+class MyViewController: UIViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        DLog("视图加载完成")
+    }
+    
+    @IBAction func buttonTapped(_ sender: Any) {
+        DLogError("按钮被点击")
+    }
+}
+```
+
+### 3. 原理说明
+
+`DebugLoggerManager` 会创建一个独立的、层级最高的 `UIWindow` (PassThroughWindow) 来显示日志面板。这个 Window 支持点击穿透，不会影响你原有 App 的交互。
 
 ## 🔧 配置选项
 
