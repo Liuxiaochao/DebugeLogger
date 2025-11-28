@@ -1,0 +1,364 @@
+//
+//  DebugLoggerPanel.swift
+//  DebugLoggerKit
+//
+//  Created by HYK-2 on 28/11/2025.
+//
+
+import SwiftUI
+
+/// 日志面板UI组件
+@available(iOS 13.0, *)
+public struct DebugLoggerPanel: View {
+    
+    @ObservedObject private var logManager = LogManager.shared
+    @State private var isExpanded: Bool = false
+    @State private var dragOffset: CGSize = .zero
+    @State private var panelOffset: CGSize = .zero
+    @State private var isDragging: Bool = false
+    @State private var isUserScrolling: Bool = false
+    @State private var showScrollToBottomButton: Bool = false
+    
+    /// 面板占屏幕的百分比（0.0-1.0），默认50%
+    public var heightPercentage: CGFloat
+    
+    /// 初始化
+    /// - Parameter heightPercentage: 面板占屏幕的百分比，默认0.5（50%）
+    public init(heightPercentage: CGFloat = 0.5) {
+        self.heightPercentage = min(max(heightPercentage, 0.1), 0.9)
+    }
+    
+    public var body: some View {
+        GeometryReader { geometry in
+            VStack(spacing: 0) {
+                if isExpanded {
+                    // 展开状态 - 显示完整面板
+                    expandedPanel(geometry: geometry)
+                        .frame(height: geometry.size.height * heightPercentage)
+                } else {
+                    // 折叠状态 - 仅显示标题栏
+                    collapsedPanel
+                }
+            }
+            .background(Color.black.opacity(0.9))
+            .cornerRadius(12)
+            .shadow(radius: 10)
+            .offset(x: panelOffset.width + dragOffset.width, 
+                   y: panelOffset.height + dragOffset.height)
+            .position(
+                x: geometry.size.width / 2,
+                y: isExpanded 
+                    ? geometry.size.height - (geometry.size.height * heightPercentage / 2) - 20 
+                    : geometry.size.height - 40
+            )
+            .animation(isDragging ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: isExpanded)
+        }
+        .edgesIgnoringSafeArea(.all)
+    }
+    
+    // MARK: - 折叠状态面板
+    private var collapsedPanel: some View {
+        HStack {
+            Image(systemName: "terminal.fill")
+                .foregroundColor(.green)
+            Text("调试日志")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.white)
+            Spacer()
+            Text("\(logManager.logs.count)")
+                .font(.system(size: 12))
+                .foregroundColor(.gray)
+            Image(systemName: "chevron.up")
+                .foregroundColor(.white)
+                .font(.system(size: 12))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(width: 200)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    if !isDragging {
+                        isDragging = true
+                    }
+                    dragOffset = value.translation
+                }
+                .onEnded { value in
+                    // 更新最终位置
+                    panelOffset = CGSize(
+                        width: panelOffset.width + dragOffset.width,
+                        height: panelOffset.height + dragOffset.height
+                    )
+                    dragOffset = .zero
+                    
+                    // 延迟重置isDragging，避免立即触发点击
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        isDragging = false
+                    }
+                }
+        )
+        .onTapGesture {
+            if !isDragging {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    isExpanded = true
+                }
+            }
+        }
+    }
+    
+    // MARK: - 展开状态面板
+    private func expandedPanel(geometry: GeometryProxy) -> some View {
+        VStack(spacing: 0) {
+            // 标题栏（可拖拽）
+            titleBar
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            if !isDragging {
+                                isDragging = true
+                            }
+                            dragOffset = value.translation
+                        }
+                        .onEnded { value in
+                            // 更新最终位置
+                            panelOffset = CGSize(
+                                width: panelOffset.width + dragOffset.width,
+                                height: panelOffset.height + dragOffset.height
+                            )
+                            dragOffset = .zero
+                            isDragging = false
+                        }
+                )
+            
+            // 日志列表
+            logList
+            
+            // 底部工具栏
+            bottomToolbar
+        }
+        .frame(width: geometry.size.width * 0.9)
+    }
+    
+    // MARK: - 标题栏
+    private var titleBar: some View {
+        HStack {
+            Image(systemName: "terminal.fill")
+                .foregroundColor(.green)
+            Text("调试日志")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(.white)
+            Spacer()
+            Text("\(logManager.logs.count)/\(logManager.maxLogCount)")
+                .font(.system(size: 12))
+                .foregroundColor(.gray)
+            Button(action: {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    isExpanded = false
+                }
+            }) {
+                Image(systemName: "chevron.down")
+                    .foregroundColor(.white)
+                    .font(.system(size: 14))
+                    .padding(8)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color.black.opacity(0.3))
+    }
+    
+    // MARK: - 日志列表
+    private var logList: some View {
+        ZStack(alignment: .bottomTrailing) {
+            ScrollViewReader { proxy in
+                ZStack(alignment: .bottomTrailing) {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 4) {
+                            ForEach(logManager.logs) { log in
+                                LogRowView(log: log)
+                                    .id(log.id)
+                            }
+                            
+                            // 底部标记视图，用于检测是否在底部
+                            Color.clear
+                                .frame(height: 1)
+                                .id("bottomMarker")
+                        }
+                        .padding(8)
+                        .background(
+                            GeometryReader { scrollGeometry in
+                                Color.clear
+                                    .preference(
+                                        key: ScrollOffsetPreferenceKey.self,
+                                        value: scrollGeometry.frame(in: .named("scroll")).minY
+                                    )
+                            }
+                        )
+                    }
+                    .coordinateSpace(name: "scroll")
+                    .onPreferenceChange(ScrollOffsetPreferenceKey.self) { offset in
+                        // 检测是否在底部（容差20像素，考虑padding）
+                        let isAtBottom = offset > -20
+                        if !isUserScrolling {
+                            showScrollToBottomButton = !isAtBottom
+                        }
+                    }
+                    .simultaneousGesture(
+                        DragGesture()
+                            .onChanged { _ in
+                                isUserScrolling = true
+                                showScrollToBottomButton = true
+                            }
+                            .onEnded { _ in
+                                // 延迟重置，给用户时间完成滚动
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                    isUserScrolling = false
+                                }
+                            }
+                    )
+                    .onReceive(logManager.$logs) { logs in
+                        // 只有在用户没有滚动且不在拖拽状态时才自动滚动
+                        if !isUserScrolling && !isDragging, let lastLog = logs.last {
+                            // 延迟一点，确保视图已更新
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                if !isUserScrolling && !isDragging {
+                                    withAnimation(.easeOut(duration: 0.2)) {
+                                        proxy.scrollTo(lastLog.id, anchor: .bottom)
+                                    }
+                                    // 滚动后隐藏按钮
+                                    showScrollToBottomButton = false
+                                }
+                            }
+                        }
+                    }
+                    
+                    // 滚动到底部按钮
+                    if showScrollToBottomButton && !isDragging {
+                        Button(action: {
+                            isUserScrolling = false
+                            if let lastLog = logManager.logs.last {
+                                withAnimation(.easeOut(duration: 0.3)) {
+                                    proxy.scrollTo(lastLog.id, anchor: .bottom)
+                                }
+                            }
+                            // 延迟隐藏按钮，确保滚动完成
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                showScrollToBottomButton = false
+                            }
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.down.circle.fill")
+                                    .font(.system(size: 16))
+                                Text("底部")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Color.blue.opacity(0.8))
+                            .cornerRadius(20)
+                            .shadow(radius: 4)
+                        }
+                        .padding(16)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .animation(.spring(response: 0.3), value: showScrollToBottomButton)
+                    }
+                }
+            }
+        }
+    }
+    
+    // MARK: - 底部工具栏
+    private var bottomToolbar: some View {
+        HStack {
+            Spacer()
+            Button(action: {
+                withAnimation {
+                    logManager.clear()
+                    showScrollToBottomButton = false
+                }
+            }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "trash")
+                    Text("清空")
+                }
+                .font(.system(size: 13))
+                .foregroundColor(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.red.opacity(0.7))
+                .cornerRadius(6)
+            }
+        }
+        .padding(12)
+        .background(Color.black.opacity(0.3))
+    }
+}
+
+// MARK: - 滚动位置偏好键
+@available(iOS 13.0, *)
+struct ScrollOffsetPreferenceKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+// MARK: - 日志行视图
+@available(iOS 13.0, *)
+struct LogRowView: View {
+    let log: LogEntry
+    
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            // 时间戳
+            Text(log.timeString)
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundColor(.gray)
+                .frame(width: 80, alignment: .leading)
+            
+            // 日志类型标签
+            Text(log.type.label)
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundColor(log.type.color)
+                .frame(width: 60, alignment: .leading)
+            
+            // 日志消息
+            Text(log.message)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(.white)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 2)
+        .padding(.horizontal, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 4)
+                .fill(log.type == .error ? Color.red.opacity(0.1) : Color.clear)
+        )
+    }
+}
+
+// MARK: - 预览
+#if DEBUG
+@available(iOS 13.0, *)
+struct DebugLoggerPanel_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            Color.blue.opacity(0.3)
+                .edgesIgnoringSafeArea(.all)
+            
+            DebugLoggerPanel()
+                .onAppear {
+                    // 添加一些测试日志
+                    LogManager.shared.info("应用启动成功")
+                    LogManager.shared.info("初始化配置...")
+                    LogManager.shared.error("网络连接失败")
+                    LogManager.shared.info("正在重试...")
+                    LogManager.shared.info("连接成功")
+                }
+        }
+    }
+}
+#endif

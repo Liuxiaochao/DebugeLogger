@@ -6,6 +6,12 @@
 
 ### 🐛 问题修复
 
+- **修复日志面板无法展开问题**：
+  - 修复了 `DragGesture(minimumDistance: 0)` 拦截点击手势的问题
+  - 将点击展开逻辑合并到拖拽手势中
+  - 当拖拽位移小于 5pt 时视为点击，触发展开
+  - 确保拖拽和点击操作互不干扰
+
 - **修复拖拽闪烁问题**：
   - 分离 `dragOffset` 和 `panelOffset`，避免位置跳变
   - 拖拽时禁用动画（`isDragging ? nil : .spring`）
