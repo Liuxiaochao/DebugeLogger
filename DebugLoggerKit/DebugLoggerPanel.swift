@@ -77,7 +77,7 @@ public struct DebugLoggerPanel: View {
         .frame(width: 200)
         .contentShape(Rectangle())
         .gesture(
-            DragGesture(minimumDistance: 0)
+            DragGesture()
                 .onChanged { value in
                     if !isDragging {
                         isDragging = true
@@ -85,22 +85,11 @@ public struct DebugLoggerPanel: View {
                     dragOffset = value.translation
                 }
                 .onEnded { value in
-                    // 判断是否是点击（位移很小）
-                    if abs(value.translation.width) < 5 && abs(value.translation.height) < 5 {
-                        // 视为点击，展开面板
-                        // 注意：点击时不更新位置，回弹到原位（因为位移很小，视觉上看不出跳变）
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                            isExpanded = true
-                        }
-                    } else {
-                        // 视为拖拽结束，更新最终位置
-                        panelOffset = CGSize(
-                            width: panelOffset.width + dragOffset.width,
-                            height: panelOffset.height + dragOffset.height
-                        )
-                    }
-                    
-                    // 重置临时偏移
+                    // 更新最终位置
+                    panelOffset = CGSize(
+                        width: panelOffset.width + dragOffset.width,
+                        height: panelOffset.height + dragOffset.height
+                    )
                     dragOffset = .zero
                     
                     // 延迟重置isDragging
@@ -109,6 +98,13 @@ public struct DebugLoggerPanel: View {
                     }
                 }
         )
+        .onTapGesture {
+            if !isDragging {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    isExpanded = true
+                }
+            }
+        }
     }
     
     // MARK: - 展开状态面板
@@ -118,7 +114,7 @@ public struct DebugLoggerPanel: View {
             titleBar
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture(minimumDistance: 0)
+                    DragGesture()
                         .onChanged { value in
                             if !isDragging {
                                 isDragging = true
