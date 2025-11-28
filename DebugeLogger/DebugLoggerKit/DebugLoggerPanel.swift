@@ -55,14 +55,21 @@ public struct DebugLoggerPanel: View {
     /// 面板大小变化回调（用于 UIKit 集成时的 Frame 更新）
     public var onSizeChange: ((CGSize) -> Void)?
     
+    /// 拖拽回调（用于 UIKit 集成时的位置更新，返回增量）
+    public var onDrag: ((CGSize) -> Void)?
+    
+    @State private var lastDragTranslation: CGSize = .zero
+    
     /// 初始化
     /// - Parameter heightPercentage: 面板占屏幕的百分比，默认0.5（50%）
     /// - Parameter runMode: 运行模式，默认 .swiftUI
     /// - Parameter onSizeChange: 面板大小变化回调
-    public init(heightPercentage: CGFloat = 0.5, runMode: RunMode = .swiftUI, onSizeChange: ((CGSize) -> Void)? = nil) {
+    /// - Parameter onDrag: 拖拽回调
+    public init(heightPercentage: CGFloat = 0.5, runMode: RunMode = .swiftUI, onSizeChange: ((CGSize) -> Void)? = nil, onDrag: ((CGSize) -> Void)? = nil) {
         self.heightPercentage = min(max(heightPercentage, 0.1), 0.9)
         self.runMode = runMode
         self.onSizeChange = onSizeChange
+        self.onDrag = onDrag
     }
     
     public var body: some View {
@@ -134,6 +141,24 @@ public struct DebugLoggerPanel: View {
         .contentShape(Rectangle()) 
     }
     
+    // MARK: - UIKit 拖拽手势
+    private var uiKitDragGesture: some Gesture {
+        DragGesture()
+            .onChanged { value in
+                let delta = CGSize(
+                    width: value.translation.width - lastDragTranslation.width,
+                    height: value.translation.height - lastDragTranslation.height
+                )
+                lastDragTranslation = value.translation
+                DispatchQueue.main.async {
+                    self.onDrag?(delta)
+                }
+            }
+            .onEnded { _ in
+                lastDragTranslation = .zero
+            }
+    }
+
     // MARK: - 折叠状态面板
     @ViewBuilder
     private var collapsedPanel: some View {
@@ -179,6 +204,7 @@ public struct DebugLoggerPanel: View {
                 }
         } else {
             content
+                .gesture(uiKitDragGesture)
                 .onTapGesture {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                         isExpanded = true
@@ -208,6 +234,10 @@ public struct DebugLoggerPanel: View {
                             )
                         }
                     : nil
+                )
+                // 在 UIKit 模式下单独应用手势，避免类型不匹配
+                .simultaneousGesture(
+                    runMode == .uiKit ? uiKitDragGesture : nil
                 )
             
             // 日志列表

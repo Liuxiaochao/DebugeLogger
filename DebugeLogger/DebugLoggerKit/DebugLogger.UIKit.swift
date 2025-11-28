@@ -56,9 +56,16 @@ public class DebugLoggerManager {
         
         // 2. 创建面板 (使用 UIKit 模式)
         // 监听大小变化以更新 Frame
-        let loggerView = DebugLoggerPanel(runMode: .uiKit) { [weak self] size in
-            self?.updateFrame(size: size)
-        }
+        // 监听拖拽回调以更新位置
+        let loggerView = DebugLoggerPanel(
+            runMode: .uiKit,
+            onSizeChange: { [weak self] size in
+                self?.updateFrame(size: size)
+            },
+            onDrag: { [weak self] delta in
+                self?.handleDrag(delta: delta)
+            }
+        )
         
         let hostingController = UIHostingController(rootView: loggerView)
         hostingController.view.backgroundColor = .clear
@@ -74,46 +81,26 @@ public class DebugLoggerManager {
             x: container.bounds.midX,
             y: container.bounds.height - 80
         )
-        
-        // 5. 添加拖拽手势
-        let panGesture = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
-        hostingController.view.addGestureRecognizer(panGesture)
     }
     
-    @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
-        guard let view = gesture.view, let superview = view.superview else { return }
+    private func handleDrag(delta: CGSize) {
+        guard let view = hostingController?.view, let superview = view.superview else { return }
         
-        let translation = gesture.translation(in: superview)
-        
-        // 计算新中心点
         var newCenter = CGPoint(
-            x: view.center.x + translation.x,
-            y: view.center.y + translation.y
+            x: view.center.x + delta.width,
+            y: view.center.y + delta.height
         )
         
-        // 更新视图位置
-        view.center = newCenter
-        gesture.setTranslation(.zero, in: superview)
+        // 边界检查
+        let halfWidth = view.bounds.width / 2
+        let halfHeight = view.bounds.height / 2
         
-        // 手势结束时进行边界修正（吸附效果可选，这里只做边界限制）
-        if gesture.state == .ended {
-            let halfWidth = view.bounds.width / 2
-            let halfHeight = view.bounds.height / 2
-            
-            // 限制 X 轴
-            if newCenter.x < halfWidth { newCenter.x = halfWidth }
-            if newCenter.x > superview.bounds.width - halfWidth { newCenter.x = superview.bounds.width - halfWidth }
-            
-            // 限制 Y 轴
-            if newCenter.y < halfHeight { newCenter.y = halfHeight }
-            if newCenter.y > superview.bounds.height - halfHeight { newCenter.y = superview.bounds.height - halfHeight }
-            
-            if newCenter != view.center {
-                UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.8, initialSpringVelocity: 0, options: .curveEaseOut, animations: {
-                    view.center = newCenter
-                }, completion: nil)
-            }
-        }
+        if newCenter.x < halfWidth { newCenter.x = halfWidth }
+        if newCenter.x > superview.bounds.width - halfWidth { newCenter.x = superview.bounds.width - halfWidth }
+        if newCenter.y < halfHeight { newCenter.y = halfHeight }
+        if newCenter.y > superview.bounds.height - halfHeight { newCenter.y = superview.bounds.height - halfHeight }
+        
+        view.center = newCenter
     }
     
     private func updateFrame(size: CGSize) {
