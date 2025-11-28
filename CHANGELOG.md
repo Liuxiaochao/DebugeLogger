@@ -4,30 +4,16 @@
 
 ## [1.3.0] - 2025-11-28
 
-### 🐛 问题修复
-
-- **修复 iOS 13 兼容性问题**：
-  - 解决 `LazyVStack` 和 `ScrollViewReader` 导致无法在 iOS 13 编译运行的问题
-  - 针对 iOS 13 提供降级方案：使用 `VStack` 和普通 `ScrollView`
-  - iOS 14+ 保持完整功能（懒加载、自动滚动）
-
-- **修复日志面板无法展开问题**：
-  - 恢复使用标准的 `onTapGesture` 处理点击展开
-  - 移除 `DragGesture` 的 `minimumDistance: 0` 设置，避免拦截点击事件
-  - 确保拖拽和点击操作互不干扰，恢复原生手势行为
-
-- **修复拖拽闪烁问题**：
-  - 分离 `dragOffset` 和 `panelOffset`，避免位置跳变
-  - 拖拽时禁用动画（`isDragging ? nil : .spring`）
-  - 使用 `minimumDistance: 0` 提高拖拽响应性
-  - 改进拖拽手势处理逻辑，确保流畅体验
-
 ### ✨ 新功能
 
+- **原生 UIKit 实现**：
+  - 新增 `DebugLoggerView.swift`，使用纯 UIKit (UITableView + UIView) 重写日志面板
+  - 彻底移除对 SwiftUI 嵌入的依赖，消除所有手势冲突和布局兼容性问题
+  - 性能更优，列表滚动更流畅，支持 iOS 13+ 所有环境
+  - `DebugLoggerManager` 现直接管理原生 View，集成方式不变
+
 - **UIKit 项目支持**：
-  - 新增 `DebugLogger.UIKit.swift`
-  - 提供 `DebugLoggerManager.shared.setup()` 快速集成方法
-  - 实现点击穿透的 `UIWindow`，不影响原有交互
+  - 提供 `DebugLoggerManager.shared.setup(in:)` 接口，支持添加到指定视图
   - 支持 `AppDelegate` 和 `SceneDelegate`
 
 - **智能日志滚动**：

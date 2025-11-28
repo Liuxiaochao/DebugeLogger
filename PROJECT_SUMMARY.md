@@ -55,7 +55,8 @@
 DebugeLogger/DebugLoggerKit/    ⭐ 位于工程目录内
 ├── LogEntry.swift          
 ├── LogManager.swift        
-├── DebugLoggerPanel.swift  
+├── DebugLoggerPanel.swift      # SwiftUI实现
+├── DebugLoggerView.swift       # UIKit原生实现
 ├── DebugLogger.swift       
 ├── DebugLogger.UIKit.swift     # UIKit集成支持
 └── README.md                   
@@ -160,13 +161,19 @@ let count = DebugLogger.logCount
 
 ## 🔧 版本更新
 
-### Version 1.3.0（当前版本）
+### Version 1.4.0（当前版本）
+- ✅ 重构：使用纯 UIKit 实现日志面板 UI (`DebugLoggerView.swift`)
+- ✅ 优化：`DebugLoggerManager` 现使用原生 UIKit View，提供完美的拖拽和交互体验
+- ✅ 解决：彻底解决 SwiftUI 嵌入在复杂 UIKit 项目中的兼容性问题
+- ✅ 兼容：iOS 13.0+ 支持保持不变
+
+### Version 1.3.0
 - ✅ 新增：UIKit 项目集成支持 (DebugLogger.UIKit.swift)
 - ✅ 优化：拖拽体验优化，解决闪烁问题
 - ✅ 优化：智能日志滚动（自动检测底部，滚动按钮）
 - ✅ 兼容：iOS 13 支持完善
 
-### Version 1.2.0（当前版本）
+### Version 1.2.0
 - ✅ 重构：统一使用 DebugLoggerKit 作为代码源
 - ✅ 删除 DebugeLogger 项目中的重复文件
 - ✅ 单一数据源，避免代码重复
