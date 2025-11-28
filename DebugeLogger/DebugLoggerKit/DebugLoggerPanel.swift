@@ -44,40 +44,51 @@ public struct DebugLoggerPanel: View {
     /// 面板占屏幕的百分比（0.0-1.0），默认50%
     public var heightPercentage: CGFloat
     
-    /// 面板 Frame 变化回调（用于 UIKit 集成时的点击穿透处理）
-    public var onPanelFrameChange: ((CGRect) -> Void)?
+    /// 运行模式
+    public enum RunMode {
+        case swiftUI // 独立运行模式，自带全屏容器、拖拽、定位
+        case uiKit   // UIKit 集成模式，仅包含内容，依赖外部容器进行拖拽和定位
+    }
+    
+    public var runMode: RunMode
+    
+    /// 面板大小变化回调（用于 UIKit 集成时的 Frame 更新）
+    public var onSizeChange: ((CGSize) -> Void)?
     
     /// 初始化
     /// - Parameter heightPercentage: 面板占屏幕的百分比，默认0.5（50%）
-    public init(heightPercentage: CGFloat = 0.5, onPanelFrameChange: ((CGRect) -> Void)? = nil) {
+    /// - Parameter runMode: 运行模式，默认 .swiftUI
+    /// - Parameter onSizeChange: 面板大小变化回调
+    public init(heightPercentage: CGFloat = 0.5, runMode: RunMode = .swiftUI, onSizeChange: ((CGSize) -> Void)? = nil) {
         self.heightPercentage = min(max(heightPercentage, 0.1), 0.9)
-        self.onPanelFrameChange = onPanelFrameChange
+        self.runMode = runMode
+        self.onSizeChange = onSizeChange
     }
     
     public var body: some View {
+        Group {
+            if runMode == .swiftUI {
+                swiftUIBody
+            } else {
+                uiKitBody
+            }
+        }
+    }
+    
+    // MARK: - SwiftUI 模式（全屏容器）
+    private var swiftUIBody: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 if isExpanded {
-                    // 展开状态 - 显示完整面板
                     expandedPanel(geometry: geometry)
                         .frame(height: geometry.size.height * heightPercentage)
                 } else {
-                    // 折叠状态 - 仅显示标题栏
                     collapsedPanel
                 }
             }
             .background(Color.black.opacity(0.9))
             .cornerRadius(12)
             .shadow(radius: 10)
-            .background(
-                GeometryReader { panelGeo in
-                    Color.clear
-                        .preference(
-                            key: PanelFramePreferenceKey.self,
-                            value: panelGeo.frame(in: .global)
-                        )
-                }
-            )
             .offset(x: panelOffset.width + dragOffset.width, 
                    y: panelOffset.height + dragOffset.height)
             .position(
@@ -89,16 +100,44 @@ public struct DebugLoggerPanel: View {
             .animation(isDragging ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: isExpanded)
         }
         .edgesIgnoringSafeArea(.all)
-        .onPreferenceChange(PanelFramePreferenceKey.self) { frame in
-            DispatchQueue.main.async {
-                self.onPanelFrameChange?(frame)
+    }
+    
+    // MARK: - UIKit 模式（纯内容）
+    private var uiKitBody: some View {
+        VStack(spacing: 0) {
+            if isExpanded {
+                // UIKit 模式下使用屏幕高度计算
+                expandedPanel(geometry: nil)
+                    .frame(height: UIScreen.main.bounds.height * heightPercentage)
+            } else {
+                collapsedPanel
             }
         }
+        .background(Color.black.opacity(0.9))
+        .cornerRadius(12)
+        .shadow(radius: 10)
+        .background(
+            GeometryReader { geo in
+                Color.clear
+                    .preference(
+                        key: ContentSizePreferenceKey.self,
+                        value: geo.size
+                    )
+            }
+        )
+        .onPreferenceChange(ContentSizePreferenceKey.self) { size in
+            DispatchQueue.main.async {
+                self.onSizeChange?(size)
+            }
+        }
+        // UIKit 模式下不需要内部拖拽手势，但为了防止手势冲突，可能需要明确让视图接收点击
+        .contentShape(Rectangle()) 
     }
     
     // MARK: - 折叠状态面板
+    @ViewBuilder
     private var collapsedPanel: some View {
-        HStack {
+        let content = HStack {
             Image(systemName: "terminal.fill")
                 .foregroundColor(.green)
             Text("调试日志")
@@ -116,33 +155,9 @@ public struct DebugLoggerPanel: View {
         .padding(.vertical, 8)
         .frame(width: 200)
         .contentShape(Rectangle())
-        .gesture(
-            DragGesture()
-                .updating($dragState) { value, state, _ in
-                    state = .dragging(translation: value.translation)
-                }
-                .onEnded { value in
-                    panelOffset = CGSize(
-                        width: panelOffset.width + value.translation.width,
-                        height: panelOffset.height + value.translation.height
-                    )
-                }
-        )
-        .onTapGesture {
-            if !isDragging {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                    isExpanded = true
-                }
-            }
-        }
-    }
-    
-    // MARK: - 展开状态面板
-    private func expandedPanel(geometry: GeometryProxy) -> some View {
-        VStack(spacing: 0) {
-            // 标题栏（可拖拽）
-            titleBar
-                .contentShape(Rectangle())
+        
+        if runMode == .swiftUI {
+            content
                 .gesture(
                     DragGesture()
                         .updating($dragState) { value, state, _ in
@@ -155,6 +170,45 @@ public struct DebugLoggerPanel: View {
                             )
                         }
                 )
+                .onTapGesture {
+                    if !isDragging {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                            isExpanded = true
+                        }
+                    }
+                }
+        } else {
+            content
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        isExpanded = true
+                    }
+                }
+        }
+    }
+    
+    // MARK: - 展开状态面板
+    private func expandedPanel(geometry: GeometryProxy?) -> some View {
+        let width = geometry?.size.width ?? UIScreen.main.bounds.width
+        
+        return VStack(spacing: 0) {
+            // 标题栏（可拖拽）
+            titleBar
+                .contentShape(Rectangle())
+                .gesture(
+                    runMode == .swiftUI ? 
+                    DragGesture()
+                        .updating($dragState) { value, state, _ in
+                            state = .dragging(translation: value.translation)
+                        }
+                        .onEnded { value in
+                            panelOffset = CGSize(
+                                width: panelOffset.width + value.translation.width,
+                                height: panelOffset.height + value.translation.height
+                            )
+                        }
+                    : nil
+                )
             
             // 日志列表
             logList
@@ -162,7 +216,7 @@ public struct DebugLoggerPanel: View {
             // 底部工具栏
             bottomToolbar
         }
-        .frame(width: geometry.size.width * 0.9)
+        .frame(width: width * 0.9)
     }
     
     // MARK: - 标题栏
@@ -358,7 +412,16 @@ struct ScrollOffsetPreferenceKey: PreferenceKey {
     }
 }
 
-// MARK: - 面板 Frame 偏好键
+// MARK: - 内容大小偏好键
+@available(iOS 13.0, *)
+struct ContentSizePreferenceKey: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        value = nextValue()
+    }
+}
+
+// MARK: - 面板 Frame 偏好键 (Legacy, kept for reference if needed, but replaced by ContentSize for UIKit mode)
 @available(iOS 13.0, *)
 struct PanelFramePreferenceKey: PreferenceKey {
     static var defaultValue: CGRect = .zero
