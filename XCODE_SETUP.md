@@ -27,15 +27,13 @@
    - 选择 "Add Files to DebugeLogger..."
    
 3. **选择 DebugLoggerKit 文件夹**
+   - 确保 `DebugLoggerKit` 文件夹位于工程目录下（DebugeLogger/DebugLoggerKit）
    - 在弹出的文件选择器中，找到并选择 `DebugLoggerKit` 文件夹
-   - **重要配置**：
-     - ❌ **不要**勾选 "Copy items if needed"（避免重复）
-     - ✅ **勾选** "Create groups"
-     - ✅ **勾选** Target: DebugeLogger
+   - **勾选** "Create groups"
+   - **勾选** Target: DebugeLogger
    
 4. **点击 "Add"**
-   - DebugLoggerKit 文件夹会以蓝色文件夹图标显示在项目中
-   - 这表示它是一个文件夹引用，指向实际的 DebugLoggerKit 目录
+   - DebugLoggerKit 文件夹会显示在项目中
 
 5. **验证**
    - 在项目导航器中应该能看到：
@@ -44,13 +42,13 @@
      ├── DebugeLogger
      │   ├── DebugeLoggerApp.swift
      │   ├── ContentView.swift
-     │   └── Assets.xcassets
-     └── DebugLoggerKit (蓝色文件夹)
-         ├── LogEntry.swift
-         ├── LogManager.swift
-         ├── DebugLoggerPanel.swift
-         ├── DebugLogger.swift
-         └── README.md
+     │   ├── Assets.xcassets
+     │   └── DebugLoggerKit
+     │       ├── LogEntry.swift
+     │       ├── LogManager.swift
+     │       ├── DebugLoggerPanel.swift
+     │       ├── DebugLogger.swift
+     │       └── README.md
      ```
 
 6. **构建项目**

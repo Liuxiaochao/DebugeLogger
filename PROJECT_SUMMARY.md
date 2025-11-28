@@ -49,39 +49,15 @@
 
 ## 📁 项目文件结构
 
-### 核心源文件（DebugLoggerKit文件夹 - 4个文件）
+### 核心源文件（DebugLoggerKit文件夹 - 位于 DebugeLogger/ 下）
 
 ```
-DebugLoggerKit/                 ⭐ 独立集成包
+DebugeLogger/DebugLoggerKit/    ⭐ 位于工程目录内
 ├── LogEntry.swift          
-│   └── 日志数据模型
-│       ├── LogType 枚举（info/error）
-│       ├── LogEntry 结构体
-│       ├── 颜色和标签定义
-│       └── 时间格式化
-
 ├── LogManager.swift        
-│   └── 日志管理器（单例）
-│       ├── 日志列表管理
-│       ├── 添加/删除日志
-│       ├── 最大数量控制
-│       └── 线程安全处理
-
 ├── DebugLoggerPanel.swift  
-│   └── 日志面板UI组件
-│       ├── 展开/折叠状态
-│       ├── 拖拽手势处理
-│       ├── 日志列表渲染
-│       ├── 标题栏和工具栏
-│       └── LogRowView子组件
-
 ├── DebugLogger.swift       
-│   └── 全局API接口
-│       ├── DLog() 函数
-│       ├── DLogError() 函数
-│       └── DebugLogger 配置类
-
-└── README.md                   # DebugLoggerKit 使用说明
+└── README.md                   
 ```
 
 ### 示例项目（DebugeLogger文件夹）

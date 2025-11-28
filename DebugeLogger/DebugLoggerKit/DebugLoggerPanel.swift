@@ -13,11 +13,33 @@ public struct DebugLoggerPanel: View {
     
     @ObservedObject private var logManager = LogManager.shared
     @State private var isExpanded: Bool = false
-    @State private var dragOffset: CGSize = .zero
     @State private var panelOffset: CGSize = .zero
-    @State private var isDragging: Bool = false
+    @GestureState private var dragState = DragState.inactive
     @State private var isUserScrolling: Bool = false
     @State private var showScrollToBottomButton: Bool = false
+    
+    /// 拖拽状态枚举
+    private enum DragState {
+        case inactive
+        case dragging(translation: CGSize)
+        
+        var translation: CGSize {
+            switch self {
+            case .inactive: return .zero
+            case .dragging(let t): return t
+            }
+        }
+        
+        var isDragging: Bool {
+            switch self {
+            case .inactive: return false
+            case .dragging: return true
+            }
+        }
+    }
+    
+    private var isDragging: Bool { dragState.isDragging }
+    private var dragOffset: CGSize { dragState.translation }
     
     /// 面板占屏幕的百分比（0.0-1.0），默认50%
     public var heightPercentage: CGFloat
@@ -77,25 +99,15 @@ public struct DebugLoggerPanel: View {
         .frame(width: 200)
         .contentShape(Rectangle())
         .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { value in
-                    if !isDragging {
-                        isDragging = true
-                    }
-                    dragOffset = value.translation
+            DragGesture()
+                .updating($dragState) { value, state, _ in
+                    state = .dragging(translation: value.translation)
                 }
                 .onEnded { value in
-                    // 更新最终位置
                     panelOffset = CGSize(
-                        width: panelOffset.width + dragOffset.width,
-                        height: panelOffset.height + dragOffset.height
+                        width: panelOffset.width + value.translation.width,
+                        height: panelOffset.height + value.translation.height
                     )
-                    dragOffset = .zero
-                    
-                    // 延迟重置isDragging，避免立即触发点击
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                        isDragging = false
-                    }
                 }
         )
         .onTapGesture {
@@ -114,21 +126,15 @@ public struct DebugLoggerPanel: View {
             titleBar
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { value in
-                            if !isDragging {
-                                isDragging = true
-                            }
-                            dragOffset = value.translation
+                    DragGesture()
+                        .updating($dragState) { value, state, _ in
+                            state = .dragging(translation: value.translation)
                         }
                         .onEnded { value in
-                            // 更新最终位置
                             panelOffset = CGSize(
-                                width: panelOffset.width + dragOffset.width,
-                                height: panelOffset.height + dragOffset.height
+                                width: panelOffset.width + value.translation.width,
+                                height: panelOffset.height + value.translation.height
                             )
-                            dragOffset = .zero
-                            isDragging = false
                         }
                 )
             
