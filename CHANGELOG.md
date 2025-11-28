@@ -6,6 +6,11 @@
 
 ### 🐛 问题修复
 
+- **修复 iOS 13 兼容性问题**：
+  - 解决 `LazyVStack` 和 `ScrollViewReader` 导致无法在 iOS 13 编译运行的问题
+  - 针对 iOS 13 提供降级方案：使用 `VStack` 和普通 `ScrollView`
+  - iOS 14+ 保持完整功能（懒加载、自动滚动）
+
 - **修复日志面板无法展开问题**：
   - 恢复使用标准的 `onTapGesture` 处理点击展开
   - 移除 `DragGesture` 的 `minimumDistance: 0` 设置，避免拦截点击事件
