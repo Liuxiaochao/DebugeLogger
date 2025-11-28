@@ -69,10 +69,16 @@ public class DebugLoggerManager {
         
         let hostingController = UIHostingController(rootView: loggerView)
         hostingController.view.backgroundColor = .clear
+        // 关键配置：启用手动 Frame 布局，确保可以直接修改 frame/center
+        hostingController.view.translatesAutoresizingMaskIntoConstraints = true
+        // 显式启用交互
+        hostingController.view.isUserInteractionEnabled = true
         self.hostingController = hostingController
         
         // 3. 添加到容器
         container.addSubview(hostingController.view)
+        // 确保在最上层
+        container.bringSubviewToFront(hostingController.view)
         
         // 4. 设置初始位置 (底部居中)
         // 先给一个大概的尺寸，稍后会被 updateFrame 修正
