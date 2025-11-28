@@ -177,6 +177,17 @@ public struct DebugLoggerPanel: View {
     
     // MARK: - 日志列表
     private var logList: some View {
+        Group {
+            if #available(iOS 14.0, *) {
+                modernLogList
+            } else {
+                legacyLogList
+            }
+        }
+    }
+    
+    @available(iOS 14.0, *)
+    private var modernLogList: some View {
         ZStack(alignment: .bottomTrailing) {
             ScrollViewReader { proxy in
                 ZStack(alignment: .bottomTrailing) {
@@ -242,37 +253,54 @@ public struct DebugLoggerPanel: View {
                     
                     // 滚动到底部按钮
                     if showScrollToBottomButton && !isDragging {
-                        Button(action: {
-                            isUserScrolling = false
-                            if let lastLog = logManager.logs.last {
-                                withAnimation(.easeOut(duration: 0.3)) {
-                                    proxy.scrollTo(lastLog.id, anchor: .bottom)
-                                }
-                            }
-                            // 延迟隐藏按钮，确保滚动完成
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                                showScrollToBottomButton = false
-                            }
-                        }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "arrow.down.circle.fill")
-                                    .font(.system(size: 16))
-                                Text("底部")
-                                    .font(.system(size: 12, weight: .semibold))
-                            }
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Color.blue.opacity(0.8))
-                            .cornerRadius(20)
-                            .shadow(radius: 4)
-                        }
-                        .padding(16)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .animation(.spring(response: 0.3), value: showScrollToBottomButton)
+                        scrollToBottomButton(proxy: proxy)
                     }
                 }
             }
+        }
+    }
+    
+    @available(iOS 14.0, *)
+    private func scrollToBottomButton(proxy: ScrollViewProxy) -> some View {
+        Button(action: {
+            isUserScrolling = false
+            if let lastLog = logManager.logs.last {
+                withAnimation(.easeOut(duration: 0.3)) {
+                    proxy.scrollTo(lastLog.id, anchor: .bottom)
+                }
+            }
+            // 延迟隐藏按钮，确保滚动完成
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                showScrollToBottomButton = false
+            }
+        }) {
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 16))
+                Text("底部")
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundColor(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.blue.opacity(0.8))
+            .cornerRadius(20)
+            .shadow(radius: 4)
+        }
+        .padding(16)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .animation(.spring(response: 0.3), value: showScrollToBottomButton)
+    }
+    
+    private var legacyLogList: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(logManager.logs) { log in
+                    LogRowView(log: log)
+                        .id(log.id)
+                }
+            }
+            .padding(8)
         }
     }
     
