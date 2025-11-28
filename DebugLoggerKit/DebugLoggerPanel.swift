@@ -13,9 +13,11 @@ public struct DebugLoggerPanel: View {
     
     @ObservedObject private var logManager = LogManager.shared
     @State private var isExpanded: Bool = false
-    @State private var offset: CGSize = .zero
-    @State private var lastOffset: CGSize = .zero
+    @State private var dragOffset: CGSize = .zero
+    @State private var panelOffset: CGSize = .zero
     @State private var isDragging: Bool = false
+    @State private var isUserScrolling: Bool = false
+    @State private var showScrollToBottomButton: Bool = false
     
     /// 面板占屏幕的百分比（0.0-1.0），默认50%
     public var heightPercentage: CGFloat
@@ -41,14 +43,15 @@ public struct DebugLoggerPanel: View {
             .background(Color.black.opacity(0.9))
             .cornerRadius(12)
             .shadow(radius: 10)
-            .offset(x: offset.width, y: offset.height)
+            .offset(x: panelOffset.width + dragOffset.width, 
+                   y: panelOffset.height + dragOffset.height)
             .position(
                 x: geometry.size.width / 2,
                 y: isExpanded 
                     ? geometry.size.height - (geometry.size.height * heightPercentage / 2) - 20 
                     : geometry.size.height - 40
             )
-            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isExpanded)
+            .animation(isDragging ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: isExpanded)
         }
         .edgesIgnoringSafeArea(.all)
     }
@@ -73,19 +76,24 @@ public struct DebugLoggerPanel: View {
         .padding(.vertical, 8)
         .frame(width: 200)
         .contentShape(Rectangle())
-        .simultaneousGesture(
-            DragGesture()
+        .gesture(
+            DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    isDragging = true
-                    offset = CGSize(
-                        width: lastOffset.width + value.translation.width,
-                        height: lastOffset.height + value.translation.height
-                    )
+                    if !isDragging {
+                        isDragging = true
+                    }
+                    dragOffset = value.translation
                 }
-                .onEnded { _ in
-                    lastOffset = offset
+                .onEnded { value in
+                    // 更新最终位置
+                    panelOffset = CGSize(
+                        width: panelOffset.width + dragOffset.width,
+                        height: panelOffset.height + dragOffset.height
+                    )
+                    dragOffset = .zero
+                    
                     // 延迟重置isDragging，避免立即触发点击
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                         isDragging = false
                     }
                 }
@@ -106,16 +114,20 @@ public struct DebugLoggerPanel: View {
             titleBar
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture()
+                    DragGesture(minimumDistance: 0)
                         .onChanged { value in
-                            isDragging = true
-                            offset = CGSize(
-                                width: lastOffset.width + value.translation.width,
-                                height: lastOffset.height + value.translation.height
-                            )
+                            if !isDragging {
+                                isDragging = true
+                            }
+                            dragOffset = value.translation
                         }
-                        .onEnded { _ in
-                            lastOffset = offset
+                        .onEnded { value in
+                            // 更新最终位置
+                            panelOffset = CGSize(
+                                width: panelOffset.width + dragOffset.width,
+                                height: panelOffset.height + dragOffset.height
+                            )
+                            dragOffset = .zero
                             isDragging = false
                         }
                 )
@@ -159,21 +171,99 @@ public struct DebugLoggerPanel: View {
     
     // MARK: - 日志列表
     private var logList: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    ForEach(logManager.logs) { log in
-                        LogRowView(log: log)
-                            .id(log.id)
+        ZStack(alignment: .bottomTrailing) {
+            ScrollViewReader { proxy in
+                ZStack(alignment: .bottomTrailing) {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 4) {
+                            ForEach(logManager.logs) { log in
+                                LogRowView(log: log)
+                                    .id(log.id)
+                            }
+                            
+                            // 底部标记视图，用于检测是否在底部
+                            Color.clear
+                                .frame(height: 1)
+                                .id("bottomMarker")
+                        }
+                        .padding(8)
+                        .background(
+                            GeometryReader { scrollGeometry in
+                                Color.clear
+                                    .preference(
+                                        key: ScrollOffsetPreferenceKey.self,
+                                        value: scrollGeometry.frame(in: .named("scroll")).minY
+                                    )
+                            }
+                        )
                     }
-                }
-                .padding(8)
-            }
-            .onReceive(logManager.$logs) { logs in
-                // 自动滚动到最新日志
-                if let lastLog = logs.last {
-                    withAnimation {
-                        proxy.scrollTo(lastLog.id, anchor: .bottom)
+                    .coordinateSpace(name: "scroll")
+                    .onPreferenceChange(ScrollOffsetPreferenceKey.self) { offset in
+                        // 检测是否在底部（容差20像素，考虑padding）
+                        let isAtBottom = offset > -20
+                        if !isUserScrolling {
+                            showScrollToBottomButton = !isAtBottom
+                        }
+                    }
+                    .simultaneousGesture(
+                        DragGesture()
+                            .onChanged { _ in
+                                isUserScrolling = true
+                                showScrollToBottomButton = true
+                            }
+                            .onEnded { _ in
+                                // 延迟重置，给用户时间完成滚动
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                    isUserScrolling = false
+                                }
+                            }
+                    )
+                    .onReceive(logManager.$logs) { logs in
+                        // 只有在用户没有滚动且不在拖拽状态时才自动滚动
+                        if !isUserScrolling && !isDragging, let lastLog = logs.last {
+                            // 延迟一点，确保视图已更新
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                if !isUserScrolling && !isDragging {
+                                    withAnimation(.easeOut(duration: 0.2)) {
+                                        proxy.scrollTo(lastLog.id, anchor: .bottom)
+                                    }
+                                    // 滚动后隐藏按钮
+                                    showScrollToBottomButton = false
+                                }
+                            }
+                        }
+                    }
+                    
+                    // 滚动到底部按钮
+                    if showScrollToBottomButton && !isDragging {
+                        Button(action: {
+                            isUserScrolling = false
+                            if let lastLog = logManager.logs.last {
+                                withAnimation(.easeOut(duration: 0.3)) {
+                                    proxy.scrollTo(lastLog.id, anchor: .bottom)
+                                }
+                            }
+                            // 延迟隐藏按钮，确保滚动完成
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                showScrollToBottomButton = false
+                            }
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.down.circle.fill")
+                                    .font(.system(size: 16))
+                                Text("底部")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Color.blue.opacity(0.8))
+                            .cornerRadius(20)
+                            .shadow(radius: 4)
+                        }
+                        .padding(16)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .animation(.spring(response: 0.3), value: showScrollToBottomButton)
                     }
                 }
             }
@@ -187,6 +277,7 @@ public struct DebugLoggerPanel: View {
             Button(action: {
                 withAnimation {
                     logManager.clear()
+                    showScrollToBottomButton = false
                 }
             }) {
                 HStack(spacing: 4) {
@@ -203,6 +294,15 @@ public struct DebugLoggerPanel: View {
         }
         .padding(12)
         .background(Color.black.opacity(0.3))
+    }
+}
+
+// MARK: - 滚动位置偏好键
+@available(iOS 13.0, *)
+struct ScrollOffsetPreferenceKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
 
@@ -262,4 +362,3 @@ struct DebugLoggerPanel_Previews: PreviewProvider {
     }
 }
 #endif
-
