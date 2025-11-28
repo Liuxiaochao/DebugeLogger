@@ -49,10 +49,10 @@
 
 ## 📁 项目文件结构
 
-### 核心源文件（4个）
+### 核心源文件（DebugLoggerKit文件夹 - 4个文件）
 
 ```
-DebugeLogger/
+DebugLoggerKit/                 ⭐ 独立集成包
 ├── LogEntry.swift          
 │   └── 日志数据模型
 │       ├── LogType 枚举（info/error）
@@ -75,22 +75,35 @@ DebugeLogger/
 │       ├── 标题栏和工具栏
 │       └── LogRowView子组件
 
-└── DebugLogger.swift       
-    └── 全局API接口
-        ├── DLog() 函数
-        ├── DLogError() 函数
-        └── DebugLogger 配置类
+├── DebugLogger.swift       
+│   └── 全局API接口
+│       ├── DLog() 函数
+│       ├── DLogError() 函数
+│       └── DebugLogger 配置类
+
+└── README.md                   # DebugLoggerKit 使用说明
 ```
 
-### 示例和文档
+### 示例项目（DebugeLogger文件夹）
 
 ```
-├── ContentView.swift           # 完整的使用示例
+DebugeLogger/
 ├── DebugeLoggerApp.swift       # 应用入口
+├── ContentView.swift           # 完整的使用示例
+└── Assets.xcassets/            # 资源文件
+
+注意：示例项目引用 DebugLoggerKit 文件夹中的源文件
+```
+
+### 文档
+
+```
 ├── README.md                   # 完整文档（功能说明、API文档）
-├── INTEGRATION_GUIDE.md        # 集成指南（详细步骤、最佳实践）
 ├── QUICKSTART.md               # 快速上手指南（三步上手）
+├── INTEGRATION_GUIDE.md        # 集成指南（详细步骤、最佳实践）
+├── XCODE_SETUP.md              # Xcode 项目配置说明
 ├── PROJECT_SUMMARY.md          # 项目总结（本文档）
+├── CHANGELOG.md                # 更新日志
 ├── LICENSE                     # MIT许可证
 └── .gitignore                  # Git忽略配置
 ```
@@ -170,7 +183,14 @@ let count = DebugLogger.logCount
 
 ## 🔧 版本更新
 
-### Version 1.1.0（当前版本）
+### Version 1.2.0（当前版本）
+- ✅ 重构：统一使用 DebugLoggerKit 作为代码源
+- ✅ 删除 DebugeLogger 项目中的重复文件
+- ✅ 单一数据源，避免代码重复
+- ✅ 新增 XCODE_SETUP.md 配置文档
+- ✅ 修复 ContentView 的 iOS 13 兼容性
+
+### Version 1.1.0
 - ✅ 修复拖拽闪烁问题
 - ✅ 优化拖拽流畅度，使用 offset 代替 position
 - ✅ 降低系统要求到 iOS 13

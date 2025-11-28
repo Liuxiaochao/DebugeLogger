@@ -44,6 +44,20 @@ DebugLoggerKit/
 
 ## 🚀 快速开始
 
+### 0. Xcode 项目配置（示例项目）
+
+如果你克隆了本项目并想运行示例，需要先在 Xcode 中添加 DebugLoggerKit 引用：
+
+1. 打开 `DebugeLogger.xcodeproj`
+2. 右键点击项目导航器中的 `DebugeLogger` 文件夹
+3. 选择 "Add Files to DebugeLogger..."
+4. 选择 `DebugLoggerKit` 文件夹
+5. **不要**勾选 "Copy items if needed"
+6. 勾选 "Create groups"
+7. 点击 "Add"
+
+详细步骤请查看 [XCODE_SETUP.md](XCODE_SETUP.md)
+
 ### 1. 添加日志面板到视图
 
 在你的主视图中添加日志面板：

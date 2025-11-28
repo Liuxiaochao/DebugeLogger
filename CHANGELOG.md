@@ -2,6 +2,39 @@
 
 所有重要的项目更改都将记录在此文件中。
 
+## [1.2.0] - 2025-11-28
+
+### 🔄 重构
+
+- **统一代码源**: 删除 DebugeLogger 项目中的重复逻辑文件
+  - 删除 `DebugeLogger/LogEntry.swift`
+  - 删除 `DebugeLogger/LogManager.swift`
+  - 删除 `DebugeLogger/DebugLogger.swift`
+  - 删除 `DebugeLogger/DebugLoggerPanel.swift`
+  
+- **单一数据源**: 所有代码统一使用 `DebugLoggerKit` 文件夹
+  - 避免代码重复和不一致
+  - 更易于维护和更新
+  - 示例项目更简洁清晰
+
+### 📚 文档更新
+
+- **新增** `XCODE_SETUP.md` - Xcode 项目配置说明
+- **更新** README.md - 添加 Xcode 配置步骤
+
+### 🐛 修复
+
+- **iOS 13 兼容性**: ContentView.swift 使用 PreviewProvider 代替 #Preview 宏
+
+### ✨ 优势
+
+- ✅ 单一代码源，避免维护两份相同代码
+- ✅ 更容易进行版本更新
+- ✅ DebugLoggerKit 可完全独立分发
+- ✅ 示例项目结构更清晰
+
+---
+
 ## [1.1.0] - 2025-11-28
 
 ### 🎉 新增功能
