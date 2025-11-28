@@ -1,0 +1,125 @@
+# 更新日志
+
+所有重要的项目更改都将记录在此文件中。
+
+## [1.1.0] - 2025-11-28
+
+### 🎉 新增功能
+
+- **DebugLoggerKit 独立文件夹**: 创建了独立的集成包，可直接拖拽到其他项目使用
+- **拖拽集成方式**: 支持将整个 DebugLoggerKit 文件夹拖拽到 Xcode 项目中
+- **iOS 13 支持**: 降低最低系统要求从 iOS 15.0 到 iOS 13.0
+
+### 🐛 问题修复
+
+- **修复拖拽闪烁**: 使用 `offset` 代替 `position` 实现拖拽，彻底解决闪烁问题
+- **优化拖拽流畅度**: 改进拖拽算法，使用累加偏移量的方式
+- **手势冲突**: 使用 `simultaneousGesture` 避免拖拽和点击手势冲突
+- **点击误触**: 添加延迟重置 `isDragging` 状态，避免拖拽后立即触发点击
+
+### ⚡ 性能优化
+
+- **更流畅的动画**: 使用 `dampingFraction` 参数优化弹簧动画
+- **更好的手势处理**: 改进手势识别逻辑
+
+### 🔧 技术改进
+
+- 使用 `@ObservedObject` 代替 `@StateObject` (iOS 13 兼容)
+- 使用 `edgesIgnoringSafeArea` 代替 `ignoresSafeArea` (iOS 13 兼容)
+- 使用 `onReceive` 代替 `onChange` (iOS 13 兼容)
+- 使用传统 `PreviewProvider` 代替 `#Preview` 宏 (iOS 13 兼容)
+- 添加 `@available(iOS 13.0, *)` 标记
+
+### 📚 文档更新
+
+- 更新所有文档中的系统要求说明
+- 添加 DebugLoggerKit 集成指南
+- 更新 README 添加拖拽集成方式
+- 更新版本号到 1.1.0
+
+### 📦 文件结构变化
+
+新增文件：
+- `DebugLoggerKit/` - 独立的集成包文件夹
+  - `LogEntry.swift`
+  - `LogManager.swift`
+  - `DebugLoggerPanel.swift`
+  - `DebugLogger.swift`
+  - `README.md`
+
+修改文件：
+- `DebugeLogger/DebugLoggerPanel.swift` - 修复拖拽问题
+- `README.md` - 更新系统要求和集成方式
+- `QUICKSTART.md` - 更新系统要求
+- `INTEGRATION_GUIDE.md` - 添加拖拽集成方式
+- `PROJECT_SUMMARY.md` - 更新版本信息
+- `使用说明.txt` - 更新功能说明
+
+---
+
+## [1.0.0] - 2025-11-28
+
+### 🎉 首次发布
+
+#### 核心功能
+
+- ✅ 日志类型区分（信息/错误）
+- ✅ 不同颜色标识（绿色/红色）
+- ✅ 展开/折叠功能
+- ✅ 悬浮拖拽
+- ✅ 最大日志数量管理（默认1000条）
+- ✅ 一键清空日志
+- ✅ 自定义面板占屏幕百分比（默认50%）
+
+#### API 设计
+
+- ✅ `DLog()` - 普通日志打印
+- ✅ `DLogError()` - 错误日志打印
+- ✅ 支持多参数，类似系统 `print()`
+- ✅ `DebugLogger.setMaxLogCount()` - 配置最大数量
+- ✅ `DebugLogger.clearLogs()` - 清空日志
+- ✅ `DebugLogger.logCount` - 获取日志数量
+
+#### UI 特性
+
+- ✅ 精确的时间戳（毫秒级）
+- ✅ 自动滚动到最新日志
+- ✅ 流畅的动画效果
+- ✅ 响应式布局
+- ✅ 黑色半透明背景
+- ✅ 圆角和阴影设计
+
+#### 文档
+
+- ✅ README.md - 完整功能文档
+- ✅ QUICKSTART.md - 快速上手指南
+- ✅ INTEGRATION_GUIDE.md - 详细集成指南
+- ✅ PROJECT_SUMMARY.md - 项目技术总结
+- ✅ 使用说明.txt - 简明使用说明
+- ✅ LICENSE - MIT 许可证
+
+#### 技术栈
+
+- Swift 5.9
+- SwiftUI
+- iOS 15.0+
+- 单例模式
+- 观察者模式
+- 响应式编程
+
+---
+
+## 版本说明
+
+版本号格式：`主版本号.次版本号.修订号`
+
+- **主版本号**: 重大架构变更或不兼容的 API 变更
+- **次版本号**: 新增功能，向后兼容
+- **修订号**: Bug 修复和小改进
+
+---
+
+**维护者**: HYK-2  
+**许可证**: MIT  
+**项目地址**: DebugeLogger
+
