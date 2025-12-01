@@ -12,6 +12,10 @@
   - 性能更优，列表滚动更流畅，支持 iOS 13+ 所有环境
   - `DebugLoggerManager` 现直接管理原生 View，集成方式不变
 
+- **UI 布局优化**：
+  - 适配小屏幕设备，将时间/标签和内容分行显示
+  - 增加日志条目间隔和分割线，提升可读性
+
 - **UIKit 项目支持**：
   - 提供 `DebugLoggerManager.shared.setup(in:)` 接口，支持添加到指定视图
   - 支持 `AppDelegate` 和 `SceneDelegate`

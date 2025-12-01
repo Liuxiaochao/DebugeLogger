@@ -264,25 +264,37 @@ class LogCell: UITableViewCell {
         typeLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(typeLabel)
         
-        messageLabel.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        messageLabel.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         messageLabel.textColor = .white
         messageLabel.numberOfLines = 0
         messageLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(messageLabel)
         
+        // 分割线，增加视觉区分
+        let separator = UIView()
+        separator.backgroundColor = UIColor.white.withAlphaComponent(0.1)
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(separator)
+        
         NSLayoutConstraint.activate([
-            timeLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
+            // 第一行：时间和类型
+            timeLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
             timeLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 8),
-            timeLabel.widthAnchor.constraint(equalToConstant: 70),
             
-            typeLabel.topAnchor.constraint(equalTo: timeLabel.topAnchor),
-            typeLabel.leadingAnchor.constraint(equalTo: timeLabel.trailingAnchor, constant: 4),
-            typeLabel.widthAnchor.constraint(equalToConstant: 50),
+            typeLabel.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
+            typeLabel.leadingAnchor.constraint(equalTo: timeLabel.trailingAnchor, constant: 8),
             
-            messageLabel.topAnchor.constraint(equalTo: timeLabel.topAnchor),
-            messageLabel.leadingAnchor.constraint(equalTo: typeLabel.trailingAnchor, constant: 4),
+            // 第二行：消息内容
+            messageLabel.topAnchor.constraint(equalTo: timeLabel.bottomAnchor, constant: 4),
+            messageLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 8),
             messageLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -8),
-            messageLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4)
+            messageLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -12), // 底部增加留白
+            
+            // 分割线
+            separator.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            separator.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            separator.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            separator.heightAnchor.constraint(equalToConstant: 0.5)
         ])
     }
     
