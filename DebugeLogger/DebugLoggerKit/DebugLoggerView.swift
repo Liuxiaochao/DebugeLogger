@@ -151,18 +151,8 @@ public class DebugLoggerView: UIView, UITableViewDataSource, UITableViewDelegate
         gesture.setTranslation(.zero, in: superview)
         
         if gesture.state == .ended {
-            // Boundary check
-            let halfWidth = bounds.width / 2
-            let halfHeight = bounds.height / 2
-            var newCenter = center
-            
-            if newCenter.x < halfWidth { newCenter.x = halfWidth }
-            if newCenter.x > superview.bounds.width - halfWidth { newCenter.x = superview.bounds.width - halfWidth }
-            if newCenter.y < halfHeight { newCenter.y = halfHeight }
-            if newCenter.y > superview.bounds.height - halfHeight { newCenter.y = superview.bounds.height - halfHeight }
-            
             UIView.animate(withDuration: 0.3) {
-                self.center = newCenter
+                self.correctFrameToFitScreen()
             }
         }
     }
@@ -178,33 +168,55 @@ public class DebugLoggerView: UIView, UITableViewDataSource, UITableViewDelegate
         let targetHeight = isExpanded ? screenHeight * 0.5 : 40
         let targetWidth = isExpanded ? UIScreen.main.bounds.width * 0.9 : 200
         
-        // 如果已经有 Auto Layout 约束，应该更新约束而不是 frame。
-        // 这里假设我们是 Frame 布局。
-        
         UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.8, initialSpringVelocity: 0, options: [], animations: {
             self.expandButton.transform = self.isExpanded ? CGAffineTransform(rotationAngle: .pi) : .identity
             
             self.tableView.isHidden = !self.isExpanded
             self.bottomBar.isHidden = !self.isExpanded
             
+            // 重新设置大小
             self.bounds.size = CGSize(width: targetWidth, height: targetHeight)
             
-            // 确保展开后仍在屏幕内
-            if let superview = self.superview {
-                 // 重新计算 center 保证不跑出去
-                let halfWidth = targetWidth / 2
-                let halfHeight = targetHeight / 2
-                var newCenter = self.center
-                
-                if newCenter.x < halfWidth { newCenter.x = halfWidth }
-                if newCenter.x > superview.bounds.width - halfWidth { newCenter.x = superview.bounds.width - halfWidth }
-                if newCenter.y < halfHeight { newCenter.y = halfHeight }
-                if newCenter.y > superview.bounds.height - halfHeight { newCenter.y = superview.bounds.height - halfHeight }
-                
-                self.center = newCenter
-            }
+            // 自动调整位置以适应屏幕边界（包含 SafeArea）
+            self.correctFrameToFitScreen()
             
         }, completion: nil)
+    }
+    
+    /// 修正 Frame 以确保面板完全在屏幕可见区域内（考虑 SafeArea）
+    private func correctFrameToFitScreen() {
+        guard let superview = superview else { return }
+        
+        let safeArea = superview.safeAreaInsets
+        let margin: CGFloat = 8
+        
+        // 可用区域边界
+        let minX = safeArea.left + margin
+        let maxX = superview.bounds.width - safeArea.right - margin
+        let minY = safeArea.top + margin
+        let maxY = superview.bounds.height - safeArea.bottom - margin
+        
+        var newFrame = self.frame
+        
+        // 1. 尺寸限制：确保不超过最大可用区域
+        let maxWidth = maxX - minX + margin * 2 // 允许稍微大一点，但这里逻辑是限制在 safeArea 内
+        let maxHeight = maxY - minY + margin * 2
+        
+        if newFrame.width > maxWidth { newFrame.size.width = maxWidth }
+        if newFrame.height > maxHeight { newFrame.size.height = maxHeight }
+        
+        // 2. 位置修正
+        // X 轴
+        if newFrame.minX < minX { newFrame.origin.x = minX }
+        if newFrame.maxX > maxX { newFrame.origin.x = maxX - newFrame.width }
+        
+        // Y 轴
+        if newFrame.minY < minY { newFrame.origin.y = minY }
+        if newFrame.maxY > maxY { newFrame.origin.y = maxY - newFrame.height }
+        
+        if newFrame != self.frame {
+            self.frame = newFrame
+        }
     }
     
     @objc private func clearLogs() {

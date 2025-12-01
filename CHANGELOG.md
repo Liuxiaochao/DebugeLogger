@@ -16,6 +16,11 @@
   - 适配小屏幕设备，将时间/标签和内容分行显示
   - 增加日志条目间隔和分割线，提升可读性
 
+- **智能边界修正**：
+  - 面板展开或拖拽结束时，自动判断并修正位置
+  - 考虑安全区域 (SafeArea)，避免被刘海屏或 Home Indicator 遮挡
+  - 确保面板内容始终在屏幕可见范围内
+
 - **UIKit 项目支持**：
   - 提供 `DebugLoggerManager.shared.setup(in:)` 接口，支持添加到指定视图
   - 支持 `AppDelegate` 和 `SceneDelegate`
