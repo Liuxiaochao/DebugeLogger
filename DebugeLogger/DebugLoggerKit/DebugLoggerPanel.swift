@@ -17,6 +17,8 @@ public struct DebugLoggerPanel: View {
     @GestureState private var dragState = DragState.inactive
     @State private var isUserScrolling: Bool = false
     @State private var showScrollToBottomButton: Bool = false
+    @State private var isShowingSettings: Bool = false
+    @State private var currentHeightRatio: CGFloat = 0.5
     
     /// 拖拽状态枚举
     private enum DragState {
@@ -66,7 +68,9 @@ public struct DebugLoggerPanel: View {
     /// - Parameter onSizeChange: 面板大小变化回调
     /// - Parameter onDrag: 拖拽回调
     public init(heightPercentage: CGFloat = 0.5, runMode: RunMode = .swiftUI, onSizeChange: ((CGSize) -> Void)? = nil, onDrag: ((CGSize) -> Void)? = nil) {
-        self.heightPercentage = min(max(heightPercentage, 0.1), 0.9)
+        let ratio = min(max(heightPercentage, 0.1), 0.9)
+        self.heightPercentage = ratio
+        self._currentHeightRatio = State(initialValue: ratio)
         self.runMode = runMode
         self.onSizeChange = onSizeChange
         self.onDrag = onDrag
@@ -88,7 +92,7 @@ public struct DebugLoggerPanel: View {
             VStack(spacing: 0) {
                 if isExpanded {
                     expandedPanel(geometry: geometry)
-                        .frame(height: geometry.size.height * heightPercentage)
+                        .frame(height: geometry.size.height * currentHeightRatio)
                 } else {
                     collapsedPanel
                 }
@@ -101,10 +105,11 @@ public struct DebugLoggerPanel: View {
             .position(
                 x: geometry.size.width / 2,
                 y: isExpanded 
-                    ? geometry.size.height - (geometry.size.height * heightPercentage / 2) - 20 
+                    ? geometry.size.height - (geometry.size.height * currentHeightRatio / 2) - 20 
                     : geometry.size.height - 40
             )
             .animation(isDragging ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: isExpanded)
+            .animation(isDragging ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: currentHeightRatio)
         }
         .edgesIgnoringSafeArea(.all)
     }
@@ -115,7 +120,7 @@ public struct DebugLoggerPanel: View {
             if isExpanded {
                 // UIKit 模式下使用屏幕高度计算
                 expandedPanel(geometry: nil)
-                    .frame(height: UIScreen.main.bounds.height * heightPercentage)
+                    .frame(height: UIScreen.main.bounds.height * currentHeightRatio)
             } else {
                 collapsedPanel
             }
@@ -232,6 +237,9 @@ public struct DebugLoggerPanel: View {
                                 width: panelOffset.width + value.translation.width,
                                 height: panelOffset.height + value.translation.height
                             )
+                            if let geo = geometry {
+                                correctPosition(geometry: geo)
+                            }
                         }
                     : nil
                 )
@@ -240,11 +248,17 @@ public struct DebugLoggerPanel: View {
                     runMode == .uiKit ? uiKitDragGesture : nil
                 )
             
-            // 日志列表
-            logList
-            
-            // 底部工具栏
-            bottomToolbar
+            if isShowingSettings {
+                LoggerSettingsView(currentHeightRatio: $currentHeightRatio)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.opacity(0.8))
+            } else {
+                // 日志列表
+                logList
+                
+                // 底部工具栏
+                bottomToolbar
+            }
         }
         .frame(width: width * 0.9)
     }
@@ -261,9 +275,23 @@ public struct DebugLoggerPanel: View {
             Text("\(logManager.logs.count)/\(logManager.maxLogCount)")
                 .font(.system(size: 12))
                 .foregroundColor(.gray)
+            
+            // 设置按钮
+            Button(action: {
+                withAnimation {
+                    isShowingSettings.toggle()
+                }
+            }) {
+                Image(systemName: "gearshape")
+                    .foregroundColor(.white)
+                    .font(.system(size: 14))
+                    .padding(8)
+            }
+            
             Button(action: {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                     isExpanded = false
+                    isShowingSettings = false
                 }
             }) {
                 Image(systemName: "chevron.down")
@@ -275,6 +303,51 @@ public struct DebugLoggerPanel: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(Color.black.opacity(0.3))
+    }
+    
+    // MARK: - 边界修正
+    private func correctPosition(geometry: GeometryProxy) {
+        // 计算面板尺寸
+        let panelWidth = geometry.size.width * 0.9
+        let panelHeight = isExpanded ? geometry.size.height * currentHeightRatio : 40
+        
+        // 初始位置（未偏移前）
+        let initialX = geometry.size.width / 2
+        // 注意：position 的 y 计算逻辑需与 body 中一致
+        let initialY = isExpanded 
+            ? geometry.size.height - (geometry.size.height * currentHeightRatio / 2) - 20 
+            : geometry.size.height - 40
+        
+        // 当前中心点
+        var currentX = initialX + panelOffset.width
+        var currentY = initialY + panelOffset.height
+        
+        // 边界（考虑 Safe Area）
+        let safeArea = geometry.safeAreaInsets
+        let margin: CGFloat = 8
+        
+        // 计算允许的中心点范围
+        let minX = safeArea.leading + margin + panelWidth / 2
+        let maxX = geometry.size.width - safeArea.trailing - margin - panelWidth / 2
+        
+        // 对于 Y 轴，如果不完全在 Safe Area 内也至少要保证大部分可见
+        // 这里限制顶部不低于 safeArea.top，底部不高于 safeArea.bottom
+        let minY = safeArea.top + margin + panelHeight / 2
+        let maxY = geometry.size.height - safeArea.bottom - margin - panelHeight / 2
+        
+        // 修正
+        if currentX < minX { currentX = minX }
+        if currentX > maxX { currentX = maxX }
+        if currentY < minY { currentY = minY }
+        if currentY > maxY { currentY = maxY }
+        
+        // 反推 offset
+        let newOffsetX = currentX - initialX
+        let newOffsetY = currentY - initialY
+        
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+            panelOffset = CGSize(width: newOffsetX, height: newOffsetY)
+        }
     }
     
     // MARK: - 日志列表
@@ -466,26 +539,32 @@ struct LogRowView: View {
     let log: LogEntry
     
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            // 时间戳
-            Text(log.timeString)
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundColor(.gray)
-                .frame(width: 80, alignment: .leading)
+        VStack(alignment: .leading, spacing: 4) {
+            // 第一行：时间和类型
+            HStack(spacing: 8) {
+                Text(log.timeString)
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundColor(.gray)
+                
+                Text(log.type.label)
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundColor(log.type.color)
+            }
             
-            // 日志类型标签
-            Text(log.type.label)
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                .foregroundColor(log.type.color)
-                .frame(width: 60, alignment: .leading)
-            
-            // 日志消息
+            // 第二行：消息内容
             Text(log.message)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 12, design: .monospaced))
                 .foregroundColor(.white)
                 .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(nil)
+            
+            // 分割线
+            Rectangle()
+                .fill(Color.white.opacity(0.1))
+                .frame(height: 0.5)
+                .padding(.top, 4)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 8)
         .padding(.horizontal, 8)
         .background(
             RoundedRectangle(cornerRadius: 4)
@@ -493,6 +572,90 @@ struct LogRowView: View {
         )
     }
 }
+
+// MARK: - 设置视图
+@available(iOS 13.0, *)
+struct LoggerSettingsView: View {
+    @Binding var currentHeightRatio: CGFloat
+    @ObservedObject private var logManager = LogManager.shared
+    @State private var maxCountString: String = ""
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text("设置")
+                .font(.headline)
+                .foregroundColor(.white)
+                .padding(.top, 20)
+            
+            // 最大日志数设置
+            VStack(alignment: .leading, spacing: 8) {
+                Text("最大日志数")
+                    .font(.system(size: 14))
+                    .foregroundColor(.white)
+                
+                HStack {
+                    TextField("数量", text: $maxCountString, onCommit: {
+                        updateMaxCount()
+                    })
+                    .keyboardType(.numberPad)
+                    .padding(8)
+                    .background(Color(white: 0.2))
+                    .cornerRadius(4)
+                    .foregroundColor(.white)
+                    
+                    Button("应用") {
+                        updateMaxCount()
+                        UIApplication.shared.endEditing()
+                    }
+                    .font(.system(size: 14))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.blue.opacity(0.7))
+                    .cornerRadius(4)
+                    .foregroundColor(.white)
+                }
+            }
+            
+            // 高度占比设置
+            VStack(alignment: .leading, spacing: 8) {
+                Text("高度占比")
+                    .font(.system(size: 14))
+                    .foregroundColor(.white)
+                
+                Picker("高度占比", selection: $currentHeightRatio) {
+                    Text("30%").tag(CGFloat(0.3))
+                    Text("50%").tag(CGFloat(0.5))
+                    Text("80%").tag(CGFloat(0.8))
+                    Text("100%").tag(CGFloat(0.95))
+                }
+                .pickerStyle(SegmentedPickerStyle())
+                .background(Color(white: 0.2))
+                .cornerRadius(4)
+            }
+            
+            Spacer()
+        }
+        .padding()
+        .onAppear {
+            maxCountString = "\(logManager.maxLogCount)"
+        }
+    }
+    
+    private func updateMaxCount() {
+        if let count = Int(maxCountString) {
+            logManager.maxLogCount = count
+        } else {
+            maxCountString = "\(logManager.maxLogCount)"
+        }
+    }
+}
+
+extension UIApplication {
+    func endEditing() {
+        sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
 
 // MARK: - 预览
 #if DEBUG
