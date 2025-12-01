@@ -19,6 +19,9 @@
 - **UIKit 项目支持**：
   - 提供 `DebugLoggerManager.shared.setup(in:)` 接口，支持添加到指定视图
   - 支持 `AppDelegate` 和 `SceneDelegate`
+  - **灵活的实例管理**：
+    - `setup(in:)`: 管理单例面板，支持在不同视图间移动（Re-parenting）
+    - `create(in:)`: 新增工厂方法，支持创建多个独立的日志面板实例
 
 - **智能日志滚动**：
   - iOS 14+ 支持自动滚动到底部
