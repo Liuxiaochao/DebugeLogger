@@ -27,6 +27,8 @@ public class DebugLoggerView: UIView, UITableViewDataSource, UITableViewDelegate
     private let maxLogCountTextField = UITextField()
     private let heightRatioSegmentedControl = UISegmentedControl(items: ["30%", "50%", "80%", "100%"])
     
+    private var settingsButtonWidthConstraint: NSLayoutConstraint?
+    
     // MARK: - State
     private var isExpanded: Bool = false
     private var isShowingSettings: Bool = false // 新增设置显示状态
@@ -78,7 +80,12 @@ public class DebugLoggerView: UIView, UITableViewDataSource, UITableViewDelegate
         settingsButton.tintColor = .white
         settingsButton.translatesAutoresizingMaskIntoConstraints = false
         settingsButton.addTarget(self, action: #selector(toggleSettings), for: .touchUpInside)
+        settingsButton.alpha = 0 // 初始隐藏
         titleBar.addSubview(settingsButton)
+        
+        // 手动管理 Settings Button 宽度约束
+        settingsButtonWidthConstraint = settingsButton.widthAnchor.constraint(equalToConstant: 0)
+        settingsButtonWidthConstraint?.isActive = true
         
         // TableView
         tableView.backgroundColor = .clear
@@ -130,7 +137,6 @@ public class DebugLoggerView: UIView, UITableViewDataSource, UITableViewDelegate
             
             settingsButton.trailingAnchor.constraint(equalTo: expandButton.leadingAnchor, constant: -8),
             settingsButton.centerYAnchor.constraint(equalTo: titleBar.centerYAnchor),
-            settingsButton.widthAnchor.constraint(equalToConstant: 30),
             settingsButton.heightAnchor.constraint(equalToConstant: 30),
             
             countLabel.trailingAnchor.constraint(equalTo: settingsButton.leadingAnchor, constant: -8),
@@ -326,14 +332,23 @@ public class DebugLoggerView: UIView, UITableViewDataSource, UITableViewDelegate
         let targetHeight = isExpanded ? screenHeight * heightRatio : 40
         let targetWidth = isExpanded ? UIScreen.main.bounds.width * 0.9 : 200
         
+        // 更新设置按钮的宽度约束
+        self.settingsButtonWidthConstraint?.constant = self.isExpanded ? 30 : 0
+        
         UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.8, initialSpringVelocity: 0, options: [], animations: {
             self.expandButton.transform = self.isExpanded ? CGAffineTransform(rotationAngle: .pi) : .identity
+            
+            // 更新设置按钮的透明度
+            self.settingsButton.alpha = self.isExpanded ? 1 : 0
             
             self.tableView.isHidden = !self.isExpanded
             self.bottomBar.isHidden = !self.isExpanded
             
             // 重新设置大小
             self.bounds.size = CGSize(width: targetWidth, height: targetHeight)
+            
+            // 强制刷新布局以应用宽度变化动画
+            self.titleBar.layoutIfNeeded()
             
             // 自动调整位置以适应屏幕边界（包含 SafeArea）
             self.correctFrameToFitScreen()
