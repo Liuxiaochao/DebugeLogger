@@ -17,16 +17,42 @@ public class DebugLoggerManager {
     /// 默认的单例日志面板
     public private(set) var defaultPanel: DebugLoggerView?
     
+    private var keepToFrontTimer: Timer?
+    
     private init() {
         setupWindowObserver()
+        startKeepToFrontTimer()
     }
     
     deinit {
         NotificationCenter.default.removeObserver(self)
+        keepToFrontTimer?.invalidate()
     }
     
     private func setupWindowObserver() {
         NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeKey(_:)), name: UIWindow.didBecomeKeyNotification, object: nil)
+    }
+    
+    private func startKeepToFrontTimer() {
+        keepToFrontTimer?.invalidate()
+        // 每 2.0 秒检查一次，确保面板在最上层
+        keepToFrontTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+            self?.checkAndBringToFront()
+        }
+    }
+    
+    private func checkAndBringToFront() {
+        guard let panel = defaultPanel, let superview = panel.superview else { return }
+        
+        // 只有当面板是依附在 Window 上，且未隐藏时，才强制最前
+        // 如果依附在普通 View 上，遵循普通 View 的层级规则，尽量不干扰
+        if !(superview is UIWindow) || panel.isHidden {
+            return
+        }
+        
+        if superview.subviews.last != panel {
+            superview.bringSubviewToFront(panel)
+        }
     }
     
     @objc private func windowDidBecomeKey(_ notification: Notification) {
