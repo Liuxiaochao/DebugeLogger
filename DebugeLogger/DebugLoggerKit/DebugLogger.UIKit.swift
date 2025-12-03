@@ -17,7 +17,71 @@ public class DebugLoggerManager {
     /// 默认的单例日志面板
     public private(set) var defaultPanel: DebugLoggerView?
     
-    private init() {}
+    private init() {
+        setupWindowObserver()
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+    
+    private func setupWindowObserver() {
+        NotificationCenter.default.addObserver(self, selector: #selector(windowDidBecomeKey(_:)), name: UIWindow.didBecomeKeyNotification, object: nil)
+    }
+    
+    @objc private func windowDidBecomeKey(_ notification: Notification) {
+        guard let newKeyWindow = notification.object as? UIWindow else { return }
+        
+        // 过滤系统窗口（如键盘窗口）
+        let windowType = String(describing: type(of: newKeyWindow))
+        if windowType.contains("UIRemoteKeyboardWindow") || windowType.contains("UITextEffectsWindow") {
+            return
+        }
+        
+        // 确保在主线程执行
+        DispatchQueue.main.async { [weak self] in
+            self?.moveDefaultPanel(to: newKeyWindow)
+        }
+    }
+    
+    private func moveDefaultPanel(to window: UIWindow) {
+        guard let panel = defaultPanel else { return }
+        
+        // 仅当面板当前没有父视图，或者父视图是 UIWindow 时才自动迁移
+        // 如果用户将其添加到了特定的 View 中（非 Window），则不自动迁移
+        if let superview = panel.superview, !(superview is UIWindow) {
+            return
+        }
+        
+        if panel.superview == window {
+            window.bringSubviewToFront(panel)
+            return
+        }
+        
+        panel.removeFromSuperview()
+        window.addSubview(panel)
+        window.bringSubviewToFront(panel)
+        
+        // 简单的位置修正，确保不会跑出屏幕
+        let safeArea = window.safeAreaInsets
+        let maxY = window.bounds.height - safeArea.bottom - 8 - panel.bounds.height/2
+        
+        // 如果面板之前没有设置过位置，或者位置明显不对，重置到底部
+        if panel.center == .zero {
+            panel.center = CGPoint(x: window.bounds.midX, y: window.bounds.height - 80)
+        } else {
+            // 保持 Y 轴在安全范围内
+            if panel.center.y > maxY {
+                panel.center.y = maxY
+            }
+            // 保持 X 轴在范围内
+            if panel.center.x > window.bounds.width {
+                panel.center.x = window.bounds.width - panel.bounds.width/2
+            }
+        }
+        
+        print("[DebugLogger] Auto-moved panel to new key window: \(window)")
+    }
     
     /// 在 UIKit 项目中启用默认日志面板（单例模式）
     /// 如果面板已存在，可以选择将其移动到新的视图中
